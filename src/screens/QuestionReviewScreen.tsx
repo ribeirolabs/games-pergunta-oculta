@@ -2,13 +2,15 @@ import type { ReviewQuestion } from '../types';
 import { cn } from '../lib/cn';
 import { splitWords } from '../lib/game';
 import { Button } from '../components/Button';
-import { ArrowLeftIcon, CheckAllIcon, CheckIcon, EyeOffIcon, PlayIcon, RefreshIcon, SparkleIcon } from '../components/icons';
+import { ArrowLeftIcon, CheckAllIcon, CheckIcon, EyeOffIcon, PencilIcon, PlayIcon, RefreshIcon, SparkleIcon } from '../components/icons';
 
 export interface QuestionReviewScreenProps {
   /** Uma pergunta por rodada, na ordem em que serão jogadas. */
   questions: ReviewQuestion[];
   /** Tema opcional enviado à IA ao gerar. */
   theme: string;
+  /** False = perguntas do banco local: textos dizem "Sortear" em vez de "Gerar". Padrão: true. */
+  aiEnabled?: boolean;
   /** True enquanto qualquer requisição à IA estiver em andamento. */
   aiGenerating?: boolean;
   onChangeTheme: (theme: string) => void;
@@ -35,6 +37,7 @@ export function QuestionReviewScreen(props: QuestionReviewScreenProps) {
   const pendingCount = questions.filter((q) => q.status === 'pending').length;
   const busyGenerating = Boolean(props.aiGenerating) || questions.some((q) => q.status === 'generating');
   const ready = questions.length > 0 && remaining === 0;
+  const ai = props.aiEnabled ?? true;
 
   return (
     <div className="relative box-border flex h-full w-full flex-col gap-[22px] overflow-hidden bg-dots-sm p-8 font-body text-white">
@@ -57,7 +60,7 @@ export function QuestionReviewScreen(props: QuestionReviewScreenProps) {
       {/* Resumo + tema */}
       <div className="flex shrink-0 items-center gap-[18px] rounded-[28px] border-4 border-ink bg-panel px-[22px] py-[18px] shadow-sticker-lg">
         <div className="flex shrink-0 flex-col gap-1">
-          <div className="font-display text-[30px] leading-none">{questions.length} perguntas geradas</div>
+          <div className="font-display text-[30px] leading-none">{questions.length} perguntas {ai ? 'geradas' : 'sorteadas'}</div>
           <div className="text-[18px] font-black">
             <span className="text-brand-green">{approved} aprovadas</span>
             <span className="text-muted"> · {remaining} para revisar</span>
@@ -81,7 +84,7 @@ export function QuestionReviewScreen(props: QuestionReviewScreenProps) {
           onClick={props.onRegeneratePending}
         >
           <SparkleIcon size={22} />
-          {busyGenerating ? 'Gerando perguntas…' : 'Gerar de novo as não aprovadas'}
+          {busyGenerating ? 'Gerando perguntas…' : ai ? 'Gerar de novo as não aprovadas' : 'Sortear de novo as não aprovadas'}
         </Button>
       </div>
 
@@ -141,8 +144,8 @@ export function QuestionReviewScreen(props: QuestionReviewScreenProps) {
                   {q.status === 'pending' && (
                     <>
                       <Button variant="well" size="sm" className="h-12" disabled={busyGenerating} onClick={() => props.onRegenerate(q.id)}>
-                        <RefreshIcon size={18} className="text-brand-pink" />
-                        Gerar outra
+                        {ai ? <RefreshIcon size={18} className="text-brand-pink" /> : <PencilIcon size={18} className="text-brand-yellow" />}
+                        {ai ? 'Gerar outra' : 'Editar'}
                       </Button>
                       <Button variant="success" size="sm" className="h-12 px-[18px] text-[20px] shadow-sticker-xs" onClick={() => props.onApprove(q.id)}>
                         <CheckIcon size={20} />

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { pickLocalQuestion } from '../data/questions';
 import type { RegenerateOptions } from '../screens/RegenerateQuestionDialog';
-import type { PlayMode, QuestionSource, TimerValue, TurnTime } from '../types';
+import type { PlayMode, QuestionSource, TimerValue, TurnTime, QuestionOrigin } from '../types';
 import { generateCustomQuestion, generateQuestion, generateQuestionsBatch, getAiGenerating, isLlmEnabled } from './ai';
 import {
   applyAddPlayer,
@@ -22,7 +22,6 @@ import {
   applyMarkReviewGenerating,
   applyMarkWrong,
   applyNextRound,
-  applyPlayAgain,
   applyRemovePlayer,
   applyRenamePlayer,
   applyReplaceReviewQuestion,
@@ -31,7 +30,6 @@ import {
   applyRevealWord,
   applySetNextQuestion,
   applyStartFromReview,
-  applyStartGame,
   applyTogglePause,
   applyUnapproveReviewQuestion,
   computeTimerValue,
@@ -100,6 +98,31 @@ async function updateGameState(
 
 let reviewEpoch = 0;
 
+/** Perguntas vêm da IA só com IA configurada e fonte 'ai' no lobby; senão, do banco local. */
+export function usesAiQuestions(state: Pick<GameStateRecord, 'questionSource'>): boolean {
+  return isLlmEnabled() && (state.questionSource ?? 'ai') === 'ai';
+}
+
+/** Toda partida nova passa pela revisão, venha a pergunta da IA ou do banco local. */
+async function enterReview() {
+  const epoch = ++reviewEpoch;
+  const nextState = await updateGameState(applyEnterReview);
+  if (nextState?.phase === 'review') {
+    const ids = (nextState.reviewQuestions ?? []).map((q) => q.id);
+    void populateGeneratingReviewSlots(ids, epoch);
+  }
+  return nextState;
+}
+
+function pickDistinctBank(count: number, theme: string | undefined, exclude: string[]) {
+  const seen = [...exclude];
+  return Array.from({ length: count }, () => {
+    const q = pickLocalQuestion({ theme, exclude: seen });
+    seen.push(q.id, q.question);
+    return { question: q.question, answer: q.answer, source: 'bank' as const };
+  });
+}
+
 async function populateGeneratingReviewSlots(ids: string[], epoch: number): Promise<void> {
   const CHUNK = 5;
   for (let offset = 0; offset < ids.length; offset += CHUNK) {
@@ -113,10 +136,9 @@ async function populateGeneratingReviewSlots(ids: string[], epoch: number): Prom
       ...(cur.reviewQuestions ?? []).map((q) => q.question).filter(Boolean),
     ];
 
-    const batch = await generateQuestionsBatch(chunkIds.length, {
-      theme: cur.reviewTheme,
-      exclude,
-    });
+    const batch = usesAiQuestions(cur)
+      ? await generateQuestionsBatch(chunkIds.length, { theme: cur.reviewTheme, exclude })
+      : pickDistinctBank(chunkIds.length, cur.reviewTheme, exclude);
 
     if (epoch !== reviewEpoch) return;
     await updateGameState((state) => {
@@ -127,6 +149,7 @@ async function populateGeneratingReviewSlots(ids: string[], epoch: number): Prom
           id,
           question: batch[i].question,
           answer: batch[i].answer,
+          source: batch[i].source,
         })),
       );
     });
@@ -174,25 +197,7 @@ export const gameActions = {
   changeQuestionSource: (source: QuestionSource) =>
     updateGameState((s) => applyChangeQuestionSource(s, source)),
 
-  startFromLobby: async () => {
-    const cur = await db.gameState.get('current');
-    if (!cur) return undefined;
-
-    if (isLlmEnabled() && (cur.questionSource ?? 'ai') === 'ai') {
-      const epoch = ++reviewEpoch;
-      const nextState = await updateGameState(applyEnterReview);
-      if (nextState?.phase === 'review') {
-        const ids = (nextState.reviewQuestions ?? []).map((q) => q.id);
-        void populateGeneratingReviewSlots(ids, epoch);
-      }
-      return nextState;
-    }
-
-    return updateGameState((s) => {
-      const [first, next] = pickBankPair(s.usedQuestions);
-      return applyStartGame(s, first, next);
-    });
-  },
+  startFromLobby: () => enterReview(),
 
   changeReviewTheme: (theme: string) => updateGameState((s) => applyChangeReviewTheme(s, theme)),
   approveReviewQuestion: (id: string) => updateGameState((s) => applyApproveReviewQuestion(s, id)),
@@ -200,8 +205,23 @@ export const gameActions = {
     updateGameState((s) => applyUnapproveReviewQuestion(s, id)),
   approveAllReviewQuestions: () => updateGameState(applyApproveAllReviewQuestions),
 
-  replaceReviewQuestion: (id: string, next: { question: string; answer: string }) =>
-    updateGameState((s) => applyReplaceReviewQuestion(s, id, next)),
+  replaceReviewQuestion: (id: string, next: { question: string; answer: string }, source: QuestionOrigin) =>
+    updateGameState((s) => applyReplaceReviewQuestion(s, id, next, source)),
+
+  /** Sorteia do banco local uma pergunta que não está em uso (lista, rodada atual, já jogadas, `extraExclude`). */
+  drawBankQuestion: async (extraExclude: string[]) => {
+    const cur = await db.gameState.get('current');
+    const q = pickLocalQuestion({
+      theme: cur?.reviewTheme,
+      exclude: [
+        ...(cur?.usedQuestions ?? []),
+        ...(cur ? [cur.question.question, cur.nextQuestion.question] : []),
+        ...(cur?.reviewQuestions ?? []).map((r) => r.question).filter(Boolean),
+        ...extraExclude,
+      ],
+    });
+    return { question: q.question, answer: q.answer };
+  },
 
   suggestQuestion: async (current: { question: string; answer: string }, options: RegenerateOptions) => {
     const cur = await db.gameState.get('current');
@@ -257,25 +277,7 @@ export const gameActions = {
     return nextState;
   },
 
-  playAgain: async () => {
-    const cur = await db.gameState.get('current');
-    if (!cur) return undefined;
-
-    if (isLlmEnabled() && (cur.questionSource ?? 'ai') === 'ai') {
-      const epoch = ++reviewEpoch;
-      const nextState = await updateGameState(applyEnterReview);
-      if (nextState?.phase === 'review') {
-        const ids = (nextState.reviewQuestions ?? []).map((q) => q.id);
-        void populateGeneratingReviewSlots(ids, epoch);
-      }
-      return nextState;
-    }
-
-    return updateGameState((s) => {
-      const [first, next] = pickBankPair(s.usedQuestions);
-      return applyPlayAgain(s, first, next);
-    });
-  },
+  playAgain: () => enterReview(),
 
   backToLobby: () => {
     reviewEpoch += 1;

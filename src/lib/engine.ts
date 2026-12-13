@@ -316,7 +316,7 @@ export function applyMarkReviewGenerating(
 
 export function applyResolveReviewQuestions(
   state: GameStateRecord,
-  items: Array<{ id: string; question: string; answer: string }>,
+  items: Array<{ id: string; question: string; answer: string; source?: QuestionOrigin }>,
 ): GameStateRecord {
   if (items.length === 0) return state;
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -330,6 +330,7 @@ export function applyResolveReviewQuestions(
       ...q,
       question: update.question.trim(),
       answer: update.answer.trim(),
+      source: update.source,
       status: 'pending' as const,
     };
   });
@@ -347,7 +348,7 @@ export function applyStartFromReview(
   const drafts: QuestionDraft[] = list.map((q) => ({
     question: q.question.trim(),
     answer: q.answer.trim(),
-    source: 'ai',
+    source: q.source ?? 'ai',
   }));
   const [first, second, ...rest] = drafts;
   const question = toQuestion(first);
@@ -602,6 +603,7 @@ export function applyReplaceReviewQuestion(
   state: GameStateRecord,
   id: string,
   next: { question: string; answer: string },
+  source: QuestionOrigin = 'ai',
 ): GameStateRecord {
   const list = state.reviewQuestions ?? [];
   if (!list.some((q) => q.id === id)) return state;
@@ -609,7 +611,7 @@ export function applyReplaceReviewQuestion(
     ...state,
     reviewQuestions: list.map((q) =>
       q.id === id
-        ? { ...q, question: next.question.trim(), answer: next.answer.trim(), status: 'pending' }
+        ? { ...q, question: next.question.trim(), answer: next.answer.trim(), source, status: 'pending' }
         : q,
     ),
   };

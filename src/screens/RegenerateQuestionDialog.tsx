@@ -46,8 +46,14 @@ export interface RegenerateQuestionDialogProps {
   initialMode?: RegenerateMode;
   /** `current` é a pergunta atual, já com as edições manuais do apresentador. */
   onGenerate: (options: RegenerateOptions, current: QuestionDraft) => void;
-  /** Substitui a pergunta pela sugestão (ou pela pergunta atual editada) e fecha. */
-  onAccept: (next: QuestionDraft) => void;
+  /** De onde veio a sugestão mostrada: muda o rótulo e o botão de "de novo". Padrão: 'ai'. */
+  suggestionSource?: 'ai' | 'bank';
+  /** False = esconde as abas e opções de IA; o modal fica só com edição manual e sorteio do banco. Padrão: true. */
+  aiEnabled?: boolean;
+  /** Sorteia uma pergunta do banco local como sugestão. Sem ele, o botão "Sortear" não aparece. */
+  onDraw?: () => void;
+  /** Substitui a pergunta e fecha. `source`: 'manual' se o apresentador editou o texto. */
+  onAccept: (next: QuestionDraft, source: 'ai' | 'bank' | 'manual') => void;
   onClose: () => void;
   /** Chamado ao trocar de aba: descarte a sugestão anterior (volte status para 'idle'). */
   onDiscardSuggestion?: () => void;
@@ -154,6 +160,8 @@ function EditToggle({ editing, onClick }: { editing: boolean; onClick: () => voi
  */
 export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
   const { status } = props;
+  const aiEnabled = props.aiEnabled ?? true;
+  const suggestionSource = props.suggestionSource ?? 'ai';
   const [current, setCurrent] = useState<QuestionDraft>(props.current);
   const [editingCurrent, setEditingCurrent] = useState(false);
   const currentEdited = current.question !== props.current.question || current.answer !== props.current.answer;
@@ -235,7 +243,7 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <h2 id="regen-title" className="m-0 font-display text-[36px] font-normal leading-none">
-            Gerar outra pergunta
+            {aiEnabled ? 'Gerar outra pergunta' : 'Trocar pergunta'}
           </h2>
           <span className="rounded-full bg-well px-3.5 py-1.5 text-[17px] font-black text-muted">Rodada {props.round}</span>
         </div>
@@ -271,128 +279,133 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
         )}
       </div>
 
-      {/* Abas */}
-      <div role="tablist" aria-label="Tipo de geração" className="grid grid-cols-2 gap-3.5">
-        {(
-          [
-            ['tweak', 'Ajustar esta pergunta', <SlidersIcon key="i" />],
-            ['new', 'Pergunta nova', <SparkleIcon key="i" size={26} />],
-          ] as const
-        ).map(([value, label, icon]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={mode === value}
-            onClick={() => switchMode(value)}
-            className={cn(
-              'flex h-16 cursor-pointer items-center justify-center gap-3 rounded-[20px] border-[5px] border-ink font-display text-[26px]',
-              selectedStyle(mode === value),
-            )}
-          >
-            {icon}
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Opções */}
-      <div className="flex flex-col gap-3">
-        {mode === 'new' && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="regen-theme">Tema</Label>
-              <input
-                id="regen-theme"
-                value={theme}
-                onChange={(e) => setTheme(e.target.value)}
-                placeholder="ex.: cinema dos anos 90"
-                className={cn(fieldClass, 'text-[19px]')}
-              />
-            </div>
-            {instructionsField}
-          </div>
-        )}
-
-        <div className="grid grid-cols-[300px_1fr] gap-4">
-          <div className="flex flex-col gap-2">
-            <div className="text-[17px] font-black text-muted">
-              Tamanho <span className="font-extrabold">· atual: {currentWords}</span>
-            </div>
-            <div className="flex h-14 items-center gap-2">
+      {aiEnabled && (
+        <>
+          {/* Abas */}
+          <div role="tablist" aria-label="Tipo de geração" className="grid grid-cols-2 gap-3.5">
+            {(
+              [
+                ['tweak', 'Ajustar esta pergunta', <SlidersIcon key="i" />],
+                ['new', 'Pergunta nova', <SparkleIcon key="i" size={26} />],
+              ] as const
+            ).map(([value, label, icon]) => (
               <button
+                key={value}
                 type="button"
-                aria-label="Menos palavras"
-                disabled={words <= MIN_WORDS}
-                onClick={() => setWords(Math.max(MIN_WORDS, words - 1))}
-                className="h-14 w-14 cursor-pointer rounded-2xl border-4 border-ink bg-well font-display text-[30px] leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => switchMode(value)}
+                className={cn(
+                  'flex h-16 cursor-pointer items-center justify-center gap-3 rounded-[20px] border-[5px] border-ink font-display text-[26px]',
+                  selectedStyle(mode === value),
+                )}
               >
-                −
+                {icon}
+                {label}
               </button>
-              <div className="flex h-14 flex-1 items-center justify-center gap-1.5 rounded-2xl border-4 border-ink bg-well" aria-live="polite">
-                <span className="font-display text-[28px] leading-none text-brand-yellow">{words}</span>
-                <span className="text-[17px] font-black">palavras</span>
+            ))}
+          </div>
+
+          {/* Opções */}
+          <div className="flex flex-col gap-3">
+            {mode === 'new' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="regen-theme">Tema</Label>
+                  <input
+                    id="regen-theme"
+                    value={theme}
+                    onChange={(e) => setTheme(e.target.value)}
+                    placeholder="ex.: cinema dos anos 90"
+                    className={cn(fieldClass, 'text-[19px]')}
+                  />
+                </div>
+                {instructionsField}
               </div>
-              <button
-                type="button"
-                aria-label="Mais palavras"
-                disabled={words >= MAX_WORDS}
-                onClick={() => setWords(Math.min(MAX_WORDS, words + 1))}
-                className="h-14 w-14 cursor-pointer rounded-2xl border-4 border-ink bg-well font-display text-[30px] leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                +
-              </button>
+            )}
+
+            <div className="grid grid-cols-[300px_1fr] gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="text-[17px] font-black text-muted">
+                  Tamanho <span className="font-extrabold">· atual: {currentWords}</span>
+                </div>
+                <div className="flex h-14 items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Menos palavras"
+                    disabled={words <= MIN_WORDS}
+                    onClick={() => setWords(Math.max(MIN_WORDS, words - 1))}
+                    className="h-14 w-14 cursor-pointer rounded-2xl border-4 border-ink bg-well font-display text-[30px] leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                  <div className="flex h-14 flex-1 items-center justify-center gap-1.5 rounded-2xl border-4 border-ink bg-well" aria-live="polite">
+                    <span className="font-display text-[28px] leading-none text-brand-yellow">{words}</span>
+                    <span className="text-[17px] font-black">palavras</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Mais palavras"
+                    disabled={words >= MAX_WORDS}
+                    onClick={() => setWords(Math.min(MAX_WORDS, words + 1))}
+                    className="h-14 w-14 cursor-pointer rounded-2xl border-4 border-ink bg-well font-display text-[30px] leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2" role="group" aria-labelledby="regen-diff">
+                <div id="regen-diff" className="text-[17px] font-black text-muted">
+                  Dificuldade
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {DIFFICULTIES.map((d) => (
+                    <button
+                      key={d.value}
+                      type="button"
+                      aria-pressed={difficulty === d.value}
+                      onClick={() => setDifficulty(d.value)}
+                      className={cn('h-14 cursor-pointer rounded-2xl border-4 border-ink font-body text-[18px] font-black', selectedStyle(difficulty === d.value))}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
+
+            {mode === 'tweak' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <div className="text-[17px] font-black text-muted">Resposta</div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={keepAnswer}
+                    onClick={() => setKeepAnswer(!keepAnswer)}
+                    className="flex h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-4 border-ink bg-well pl-2.5 pr-4 text-left font-body text-[18px] font-black text-white"
+                  >
+                    <span
+                      className={cn(
+                        'box-border flex h-[30px] w-[52px] shrink-0 items-center rounded-full border-[3px] border-ink px-0.5',
+                        keepAnswer ? 'justify-end bg-brand-green' : 'justify-start bg-panel',
+                      )}
+                    >
+                      <span className="h-5 w-5 rounded-full bg-white" />
+                    </span>
+                    <span className="truncate">
+                      Manter a mesma <span className="text-brand-yellow">({current.answer})</span>
+                    </span>
+                  </button>
+                </div>
+                {instructionsField}
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-col gap-2" role="group" aria-labelledby="regen-diff">
-            <div id="regen-diff" className="text-[17px] font-black text-muted">
-              Dificuldade
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {DIFFICULTIES.map((d) => (
-                <button
-                  key={d.value}
-                  type="button"
-                  aria-pressed={difficulty === d.value}
-                  onClick={() => setDifficulty(d.value)}
-                  className={cn('h-14 cursor-pointer rounded-2xl border-4 border-ink font-body text-[18px] font-black', selectedStyle(difficulty === d.value))}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {mode === 'tweak' && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="text-[17px] font-black text-muted">Resposta</div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={keepAnswer}
-                onClick={() => setKeepAnswer(!keepAnswer)}
-                className="flex h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-4 border-ink bg-well pl-2.5 pr-4 text-left font-body text-[18px] font-black text-white"
-              >
-                <span
-                  className={cn(
-                    'box-border flex h-[30px] w-[52px] shrink-0 items-center rounded-full border-[3px] border-ink px-0.5',
-                    keepAnswer ? 'justify-end bg-brand-green' : 'justify-start bg-panel',
-                  )}
-                >
-                  <span className="h-5 w-5 rounded-full bg-white" />
-                </span>
-                <span className="truncate">
-                  Manter a mesma <span className="text-brand-yellow">({current.answer})</span>
-                </span>
-              </button>
-            </div>
-            {instructionsField}
-          </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* Área da sugestão */}
       {props.error ? (
@@ -402,17 +415,17 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
       ) : status === 'generating' ? (
         <div className="flex h-24 items-center justify-center gap-3 rounded-[20px] border-4 border-ink bg-well text-[20px] font-black text-brand-pink" aria-live="polite">
           <SpinnerIcon />
-          Gerando sugestão…
+          {aiEnabled ? 'Gerando sugestão…' : 'Sorteando…'}
         </div>
       ) : status === 'suggestion' && suggestion ? (
         <div className="flex min-h-24 flex-col gap-1.5 rounded-[20px] border-4 border-brand-pink bg-well px-5 py-4 shadow-sticker-pink" aria-live="polite">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[15px] font-black tracking-[2px] text-brand-pink">
-              <SparkleIcon size={16} />
-              SUGESTÃO DA IA
+              {suggestionSource === 'bank' ? <RefreshIcon size={16} /> : <SparkleIcon size={16} />}
+              {suggestionSource === 'bank' ? 'DO BANCO LOCAL' : 'SUGESTÃO DA IA'}
             </span>
             <span className="flex items-center gap-3 text-[15px] font-black text-muted">
-              {meta}
+              {suggestionSource === 'bank' ? `${suggestionWords} palavras` : meta}
               <EditToggle editing={editingSuggestion} onClick={() => setEditingSuggestion(!editingSuggestion)} />
             </span>
           </div>
@@ -430,7 +443,9 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
         </div>
       ) : (
         <div className="flex h-24 items-center justify-center rounded-[20px] border-4 border-dashed border-dash px-10 text-center text-[18px] font-extrabold text-muted">
-          Escolha as opções e clique em Gerar. A sugestão aparece aqui antes de substituir a pergunta.
+          {aiEnabled
+            ? 'Escolha as opções e clique em Gerar, ou sorteie do banco. A sugestão aparece aqui antes de substituir a pergunta.'
+            : 'Edite a pergunta atual ou sorteie outra do banco. A sugestão aparece aqui antes de substituir a pergunta.'}
         </div>
       )}
 
@@ -440,18 +455,33 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
           Cancelar
         </Button>
         <div className="flex gap-3">
+          {props.onDraw && (
+            <Button variant="well" size="md" shadow={false} disabled={status === 'generating'} onClick={props.onDraw}>
+              <RefreshIcon size={20} className="text-brand-yellow" />
+              {status === 'suggestion' && suggestionSource === 'bank' ? 'Sortear outra' : 'Sortear do banco'}
+            </Button>
+          )}
           {status === 'suggestion' && suggestion ? (
             <>
-              <Button variant="well" size="md" shadow={false} onClick={generate}>
-                <RefreshIcon size={20} className="text-brand-pink" />
-                Gerar de novo
-              </Button>
+              {aiEnabled && suggestionSource === 'ai' && (
+                <Button variant="well" size="md" shadow={false} onClick={generate}>
+                  <RefreshIcon size={20} className="text-brand-pink" />
+                  Gerar de novo
+                </Button>
+              )}
               <Button
                 variant="success"
                 size="md"
                 className="text-[24px]"
                 disabled={!isComplete(suggestion)}
-                onClick={() => props.onAccept({ question: suggestion.question.trim(), answer: suggestion.answer.trim() })}
+                onClick={() =>
+                  props.onAccept(
+                    { question: suggestion.question.trim(), answer: suggestion.answer.trim() },
+                    suggestion.question !== props.suggestion?.question || suggestion.answer !== props.suggestion?.answer
+                      ? 'manual'
+                      : suggestionSource,
+                  )
+                }
               >
                 <CheckIcon size={22} />
                 Usar esta pergunta
@@ -465,16 +495,24 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
                   size="md"
                   className="text-[24px]"
                   disabled={!isComplete(current) || status === 'generating'}
-                  onClick={() => props.onAccept({ question: current.question.trim(), answer: current.answer.trim() })}
+                  onClick={() => props.onAccept({ question: current.question.trim(), answer: current.answer.trim() }, 'manual')}
                 >
                   <CheckIcon size={22} />
                   Salvar edição
                 </Button>
               )}
-              <Button variant="hot" size="md" className="px-[26px] text-[24px]" disabled={status === 'generating' || !current.question.trim() || !current.answer.trim()} onClick={generate}>
-                <SparkleIcon size={22} />
-                Gerar
-              </Button>
+              {aiEnabled && (
+                <Button
+                  variant="hot"
+                  size="md"
+                  className="px-[26px] text-[24px]"
+                  disabled={status === 'generating' || !current.question.trim() || !current.answer.trim()}
+                  onClick={generate}
+                >
+                  <SparkleIcon size={22} />
+                  Gerar
+                </Button>
+              )}
             </>
           )}
         </div>

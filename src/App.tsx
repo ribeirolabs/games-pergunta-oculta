@@ -5,6 +5,7 @@ import { ScreenFrame } from './components/ScreenFrame';
 import { getAiGenerating, isLlmEnabled, subscribeAiGenerating } from './lib/ai';
 import {
   gameActions,
+  usesAiQuestions,
   useGameState,
   useLiveTimer,
   useRegisterTvPresence,
@@ -35,7 +36,9 @@ function useRegenerateDialog() {
   const [target, setTarget] = useState<RegenTarget | null>(null);
   const [status, setStatus] = useState<'idle' | 'generating' | 'suggestion'>('idle');
   const [suggestion, setSuggestion] = useState<RegenDraft | null>(null);
+  const [suggestionSource, setSuggestionSource] = useState<'ai' | 'bank'>('ai');
   const [error, setError] = useState<string | null>(null);
+  const aiEnabled = isLlmEnabled();
 
   const reset = () => {
     setStatus('idle');
@@ -54,23 +57,34 @@ function useRegenerateDialog() {
       current={target.current}
       status={status}
       suggestion={suggestion}
+      suggestionSource={suggestionSource}
+      aiEnabled={aiEnabled}
       error={error}
       onClose={close}
+      onDraw={async () => {
+        setError(null);
+        setSuggestion(
+          await gameActions.drawBankQuestion([target.current.question, ...(suggestion ? [suggestion.question] : [])]),
+        );
+        setSuggestionSource('bank');
+        setStatus('suggestion');
+      }}
       onDiscardSuggestion={reset}
       onGenerate={async (options, current) => {
         setStatus('generating');
         setError(null);
         try {
           setSuggestion(await gameActions.suggestQuestion(current, options));
+          setSuggestionSource('ai');
           setStatus('suggestion');
         } catch {
           setError('Não foi possível gerar agora. Tente de novo.');
           setStatus('idle');
         }
       }}
-      onAccept={(next) => {
-        if (target.id === 'next') void gameActions.saveNext({ ...next, source: 'ai' });
-        else void gameActions.replaceReviewQuestion(target.id, next);
+      onAccept={(next, source) => {
+        if (target.id === 'next') void gameActions.saveNext({ ...next, source });
+        else void gameActions.replaceReviewQuestion(target.id, next, source);
         close();
       }}
     />
@@ -194,6 +208,7 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
   const nextLabel = state.round >= state.rounds ? 'Ver pódio' : 'Próxima rodada';
   const playMode = view === 'full' ? 'single' : (state.playMode ?? 'dual');
   const reviewList = state.reviewQuestions ?? [];
+  const reviewUsesAi = usesAiQuestions(state);
   const approvedReviewCount = reviewList.filter((q) => q.status === 'approved').length;
 
   const switchToSingle = () => {
@@ -242,6 +257,7 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
     <QuestionReviewScreen
       questions={reviewList}
       theme={state.reviewTheme ?? ''}
+      aiEnabled={reviewUsesAi}
       aiGenerating={aiGenerating}
       onChangeTheme={(t) => void gameActions.changeReviewTheme(t)}
       onApprove={(id) => void gameActions.approveReviewQuestion(id)}

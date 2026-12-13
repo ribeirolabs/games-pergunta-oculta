@@ -53,4 +53,6 @@ export interface ReviewQuestion {
   question: string;
   answer: string;
   status: 'pending' | 'approved' | 'generating';
+  /** De onde veio a pergunta; ausente = 'ai'. */
+  source?: QuestionOrigin;
 }
