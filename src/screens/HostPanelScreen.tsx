@@ -4,6 +4,7 @@ import { cn } from '../lib/cn';
 import { isSingleQuestion, MIN_QUESTION_WORDS, roundPoints, splitWords, TIMER_STYLE, timerLevel } from '../lib/game';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
+import { ConfirmEndGameDialog } from '../components/ConfirmEndGameDialog';
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -232,6 +233,7 @@ export function HostPanelScreen(props: HostPanelScreenProps) {
   const { question, revealed, players } = props;
   const [editing, setEditing] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   const aiEnabled = props.aiEnabled ?? true;
   const isGeneratingAi = regenerating || Boolean(props.aiGenerating);
 
@@ -479,7 +481,7 @@ export function HostPanelScreen(props: HostPanelScreenProps) {
                 </Button>
                 <button
                   type="button"
-                  onClick={props.onEndGame}
+                  onClick={() => setConfirmingEnd(true)}
                   className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-4 border-ink bg-well px-4 font-body text-[18px] font-black leading-none text-white transition-transform enabled:active:translate-x-1 enabled:active:translate-y-1 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brand-cyan"
                 >
                   <FlagIcon size={20} className="text-brand-red" />
@@ -520,6 +522,15 @@ export function HostPanelScreen(props: HostPanelScreenProps) {
           onSave={(d) => {
             props.onSaveNext(d);
             setEditing(false);
+          }}
+        />
+      )}
+      {confirmingEnd && props.onEndGame && (
+        <ConfirmEndGameDialog
+          onClose={() => setConfirmingEnd(false)}
+          onConfirm={() => {
+            setConfirmingEnd(false);
+            props.onEndGame?.();
           }}
         />
       )}

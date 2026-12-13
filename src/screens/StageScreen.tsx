@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { Player, Question, StageMode, TimerValue, TurnStep } from '../types';
 import { roundPoints } from '../lib/game';
 import { Button } from '../components/Button';
+import { ConfirmEndGameDialog } from '../components/ConfirmEndGameDialog';
 import { CheckIcon, CloseIcon, EyeIcon, FlagIcon, PauseIcon, PlayIcon } from '../components/icons';
 import { PointsLabel, RevealedCount, StageHeader, TurnPanel, WordBoard } from '../components/stage';
 
@@ -35,6 +37,7 @@ export function StageScreen(props: StageScreenProps) {
   const { mode, question, revealed, players, activePlayerId } = props;
   const active = players.find((p) => p.id === activePlayerId) ?? players[0];
   const full = mode === 'full';
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   // Só dá para revelar no passo "escolha"; depois o jogador precisa palpitar.
   const canReveal = full && props.step === 'choose' && props.onRevealWord;
 
@@ -87,7 +90,7 @@ export function StageScreen(props: StageScreenProps) {
               <EyeIcon size={30} />
               Revelar tudo
             </Button>
-            <Button variant="secondary" size="lg" className="px-7" onClick={props.onEndGame}>
+            <Button variant="secondary" size="lg" className="px-7" onClick={() => setConfirmingEnd(true)}>
               <FlagIcon size={28} className="text-brand-red" />
               Encerrar partida
             </Button>
@@ -103,6 +106,15 @@ export function StageScreen(props: StageScreenProps) {
             </Button>
           </div>
         </div>
+      )}
+      {confirmingEnd && props.onEndGame && (
+        <ConfirmEndGameDialog
+          onClose={() => setConfirmingEnd(false)}
+          onConfirm={() => {
+            setConfirmingEnd(false);
+            props.onEndGame?.();
+          }}
+        />
       )}
     </div>
   );
