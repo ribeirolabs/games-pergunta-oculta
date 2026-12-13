@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Player, Question, QuestionOrigin, RoundResult, TimerValue, TurnStep } from '../types';
 import { cn } from '../lib/cn';
-import { roundPoints, splitWords, TIMER_STYLE, timerLevel } from '../lib/game';
+import { isSingleQuestion, MIN_QUESTION_WORDS, roundPoints, splitWords, TIMER_STYLE, timerLevel } from '../lib/game';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import {
@@ -193,7 +193,17 @@ function EditQuestionDialog({
 
         <div className="mt-1 flex items-center justify-between gap-4">
           <span className="text-[18px] font-black text-muted">
-            {words} palavras · vale até {words} pts
+            {words < MIN_QUESTION_WORDS ? (
+              <span className="text-brand-red">
+                {words} palavras · mínimo {MIN_QUESTION_WORDS}
+              </span>
+            ) : !isSingleQuestion(question) ? (
+              <span className="text-brand-red">Uma pergunta só, com um &quot;?&quot; no final</span>
+            ) : (
+              <>
+                {words} palavras · vale até {words} pts
+              </>
+            )}
           </span>
           <div className="flex gap-3">
             <Button variant="well" size="md" shadow={false} onClick={onClose}>
@@ -203,7 +213,7 @@ function EditQuestionDialog({
               variant="success"
               size="md"
               className="text-[24px]"
-              disabled={!question.trim() || !answer.trim()}
+              disabled={words < MIN_QUESTION_WORDS || !isSingleQuestion(question) || !answer.trim()}
               onClick={() => onSave({ question: question.trim(), answer: answer.trim(), source })}
             >
               Salvar como próxima

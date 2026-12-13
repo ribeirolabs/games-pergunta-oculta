@@ -17,3 +17,4 @@ export { PodiumScreen } from './screens/PodiumScreen';
 export { HostPanelScreen } from './screens/HostPanelScreen';
 export { QuestionReviewScreen } from './screens/QuestionReviewScreen';
 export type { NextQuestionDraft } from './screens/HostPanelScreen';
+export * from './screens/RegenerateQuestionDialog';

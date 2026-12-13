@@ -5,6 +5,15 @@ export function roundPoints(totalWords: number, revealedCount: number): number {
   return Math.max(0, totalWords - revealedCount);
 }
 
+/** Mínimo de palavras de qualquer pergunta (limite rígido). */
+export const MIN_QUESTION_WORDS = 10;
+
+/** Uma única pergunta: só um "?" e no final (rejeita "...em 2024? Quem foi?"). */
+export function isSingleQuestion(question: string): boolean {
+  const q = question.trim();
+  return q.endsWith('?') && q.indexOf('?') === q.length - 1;
+}
+
 export function splitWords(question: string): string[] {
   return question.trim().split(/\s+/).filter(Boolean);
 }

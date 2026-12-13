@@ -2,8 +2,9 @@ import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { pickLocalQuestion } from '../data/questions';
+import type { RegenerateOptions } from '../screens/RegenerateQuestionDialog';
 import type { PlayMode, QuestionSource, TimerValue, TurnTime } from '../types';
-import { generateQuestion, generateQuestionsBatch, getAiGenerating, isLlmEnabled } from './ai';
+import { generateCustomQuestion, generateQuestion, generateQuestionsBatch, getAiGenerating, isLlmEnabled } from './ai';
 import {
   applyAddPlayer,
   applyApproveAllReviewQuestions,
@@ -24,6 +25,7 @@ import {
   applyPlayAgain,
   applyRemovePlayer,
   applyRenamePlayer,
+  applyReplaceReviewQuestion,
   applyResolveReviewQuestions,
   applyRevealAll,
   applyRevealWord,
@@ -198,11 +200,20 @@ export const gameActions = {
     updateGameState((s) => applyUnapproveReviewQuestion(s, id)),
   approveAllReviewQuestions: () => updateGameState(applyApproveAllReviewQuestions),
 
-  regenerateReviewQuestion: async (id: string) => {
-    if (getAiGenerating()) return;
-    const epoch = reviewEpoch;
-    await updateGameState((s) => applyMarkReviewGenerating(s, [id]));
-    await populateGeneratingReviewSlots([id], epoch);
+  replaceReviewQuestion: (id: string, next: { question: string; answer: string }) =>
+    updateGameState((s) => applyReplaceReviewQuestion(s, id, next)),
+
+  suggestQuestion: async (current: { question: string; answer: string }, options: RegenerateOptions) => {
+    const cur = await db.gameState.get('current');
+    const exclude = cur
+      ? [
+          ...cur.usedQuestions,
+          cur.question.question,
+          cur.nextQuestion.question,
+          ...(cur.reviewQuestions ?? []).map((q) => q.question).filter(Boolean),
+        ]
+      : [];
+    return generateCustomQuestion({ current, options, exclude });
   },
 
   regeneratePendingReviewQuestions: async () => {

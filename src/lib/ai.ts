@@ -1,5 +1,6 @@
 import type { QuestionOrigin } from '../types';
-import { splitWords } from './game';
+import type { RegenerateOptions } from '../screens/RegenerateQuestionDialog';
+import { isSingleQuestion, MIN_QUESTION_WORDS, splitWords } from './game';
 import { pickLocalQuestion } from '../data/questions';
 
 export interface LlmConfig {
@@ -52,11 +53,18 @@ export function getAiGenerating(): boolean {
   return activeAiCount > 0;
 }
 
+/** Palavra = trecho entre espaços; a vírgula fica grudada na palavra (igual a splitWords). */
+const WORD_RULE = [
+  '- A pergunta é UMA frase só, com um único "?" no final. Nunca junte duas perguntas (errado: "Quem venceu em 2024? Quem foi?").',
+  '- Vírgulas são permitidas e contam como parte da palavra anterior: em "leite, ovos, farinha e manteiga" são 5 palavras ("leite,", "ovos,", "farinha", "e", "manteiga").',
+].join('\n');
+
 const SYSTEM_PROMPT = [
   'Você cria perguntas de trivia divertidas em português do Brasil (pt-BR) para um jogo de sofá onde as palavras da pergunta são reveladas uma por uma.',
   'Regras obrigatórias:',
-  '- Crie EXATAMENTE 1 pergunta com 8 a 18 palavras, terminando com "?".',
+  `- Crie EXATAMENTE 1 pergunta com ${MIN_QUESTION_WORDS} a 18 palavras, terminando com "?".`,
   '- Cada palavra da pergunta deve ser curta (no máximo 14 caracteres).',
+  WORD_RULE,
   '- A resposta deve ser concisa (1 a 3 palavras), clara, sem ambiguidade e NÃO pode aparecer na pergunta.',
   '- Responda SOMENTE com JSON válido no formato: {"question": "...", "answer": "..."}',
 ].join('\n');
@@ -64,8 +72,9 @@ const SYSTEM_PROMPT = [
 const BATCH_SYSTEM_PROMPT = [
   'Você cria perguntas de trivia divertidas em português do Brasil (pt-BR) para um jogo de sofá onde as palavras da pergunta são reveladas uma por uma.',
   'Regras obrigatórias para CADA pergunta:',
-  '- Entre 8 e 18 palavras, terminando com "?".',
+  `- Entre ${MIN_QUESTION_WORDS} e 18 palavras, terminando com "?".`,
   '- Cada palavra deve ser curta (no máximo 14 caracteres).',
+  WORD_RULE,
   '- A resposta deve ser concisa (1 a 3 palavras), clara, sem ambiguidade e NÃO pode aparecer na pergunta.',
   '- Todas as perguntas do array devem ser distintas entre si.',
   '- Responda SOMENTE com um array JSON válido no formato: [{"question": "...", "answer": "..."}]',
@@ -151,7 +160,8 @@ function validatePair(raw: { question?: unknown; answer?: unknown } | null): { q
   if (
     !raw ||
     typeof raw.question !== 'string' ||
-    splitWords(raw.question).length < 4 ||
+    splitWords(raw.question).length < MIN_QUESTION_WORDS ||
+    !isSingleQuestion(raw.question) ||
     typeof raw.answer !== 'string' ||
     raw.answer.trim().length === 0
   ) {
@@ -329,6 +339,96 @@ export async function generateQuestionsBatch(
     }
 
     return results;
+  } finally {
+    bumpAiCount(-1);
+  }
+}
+
+const CUSTOM_SYSTEM_PROMPT = [
+  'Você cria perguntas de trivia divertidas em português do Brasil (pt-BR) para um jogo de sofá onde as palavras da pergunta são reveladas uma por uma.',
+  'Regras obrigatórias:',
+  '- Crie EXATAMENTE 1 pergunta terminando com "?", com o número de palavras pedido.',
+  '- Cada palavra da pergunta deve ser curta (no máximo 14 caracteres).',
+  WORD_RULE,
+  '- A resposta deve ser concisa (1 a 3 palavras), clara, sem ambiguidade e NÃO pode aparecer na pergunta.',
+  '- Responda SOMENTE com JSON válido no formato: {"question": "...", "answer": "..."}',
+].join('\n');
+
+const DIFFICULTY_TEXT: Record<RegenerateOptions['difficulty'], string> = {
+  easier: 'Deixe a pergunta MAIS FÁCIL.',
+  same: 'Mantenha a mesma dificuldade.',
+  harder: 'Deixe a pergunta MAIS DIFÍCIL.',
+};
+
+function buildCustomUserPrompt(current: { question: string; answer: string }, o: RegenerateOptions, exclude: string[]): string {
+  const parts: string[] = [];
+  if (o.mode === 'tweak') {
+    parts.push(`Reescreva esta pergunta mantendo a mesma ideia:\nPergunta: ${current.question}\nResposta: ${current.answer}`);
+    parts.push(o.keepAnswer ? `A resposta deve continuar sendo exatamente: ${current.answer}.` : 'A resposta pode mudar.');
+  } else {
+    parts.push(o.theme.trim() ? `Crie uma pergunta nova sobre o tema: ${o.theme.trim()}.` : 'Crie uma pergunta nova com tema variado e popular no Brasil.');
+    parts.push(`Não repita nem copie estas perguntas:\n- ${[current.question, ...exclude.slice(-15)].join('\n- ')}`);
+  }
+  parts.push(
+    `A pergunta DEVE ter EXATAMENTE ${o.targetWords} palavras (conte cada palavra separada por espaço).` +
+      (o.mode === 'tweak'
+        ? ` A atual tem ${splitWords(current.question).length}: acrescente ou remova detalhes para chegar a ${o.targetWords}.`
+        : ''),
+  );
+  parts.push(DIFFICULTY_TEXT[o.difficulty]);
+  if (o.instructions.trim()) parts.push(`Instrução extra: ${o.instructions.trim()}`);
+  parts.push('Retorne apenas o JSON.');
+  return parts.join('\n\n');
+}
+
+/** Gera uma sugestão a partir das opções do modal. Lança erro se a IA falhar. */
+export async function generateCustomQuestion(input: {
+  current: { question: string; answer: string };
+  options: RegenerateOptions;
+  exclude?: string[];
+}): Promise<{ question: string; answer: string }> {
+  const cfg = getLlmConfig();
+  if (!cfg) throw new Error('IA desativada');
+  const { current, options } = input;
+
+  // ponytail: tolerância de ±1 palavra; LLMs contam mal, então reenviamos com a contagem real.
+  const messages: Array<{ role: string; content: string }> = [
+    { role: 'system', content: CUSTOM_SYSTEM_PROMPT },
+    { role: 'user', content: buildCustomUserPrompt(current, options, input.exclude ?? []) },
+  ];
+  let best: { question: string; answer: string; diff: number } | null = null;
+
+  bumpAiCount(1);
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(endpointFor(cfg), {
+        method: 'POST',
+        headers: headersFor(cfg),
+        body: JSON.stringify({ model: cfg.model, temperature: 0.9, messages }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
+      const content = data?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string') continue;
+      const valid = validatePair(parseJsonObject(content));
+      if (!valid) continue;
+      if (options.mode === 'tweak' && options.keepAnswer) valid.answer = current.answer;
+
+      const count = splitWords(valid.question).length;
+      const diff = Math.abs(count - options.targetWords);
+      if (diff <= 1) return valid;
+      if (!best || diff < best.diff) best = { ...valid, diff };
+      messages.push(
+        { role: 'assistant', content },
+        {
+          role: 'user',
+          content: `Essa pergunta tem ${count} palavras, mas precisa ter EXATAMENTE ${options.targetWords}. Reescreva ${count < options.targetWords ? 'com mais detalhes' : 'mais curta'}. Retorne apenas o JSON.`,
+        },
+      );
+    }
+    if (best) return { question: best.question, answer: best.answer };
+    throw new Error('Resposta inválida da IA');
   } finally {
     bumpAiCount(-1);
   }

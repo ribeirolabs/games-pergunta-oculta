@@ -16,9 +16,68 @@ import { HostPanelScreen } from './screens/HostPanelScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { PodiumScreen } from './screens/PodiumScreen';
 import { QuestionReviewScreen } from './screens/QuestionReviewScreen';
+import {
+  RegenerateQuestionOverlay,
+  type QuestionDraft as RegenDraft,
+} from './screens/RegenerateQuestionDialog';
 import { RoundEndOverlay } from './screens/RoundEndOverlay';
 import { StageScreen } from './screens/StageScreen';
 import type { Player } from './types';
+
+interface RegenTarget {
+  /** Id da pergunta da revisão, ou 'next' para a próxima pergunta do painel. */
+  id: string;
+  round: number;
+  current: RegenDraft;
+}
+
+function useRegenerateDialog() {
+  const [target, setTarget] = useState<RegenTarget | null>(null);
+  const [status, setStatus] = useState<'idle' | 'generating' | 'suggestion'>('idle');
+  const [suggestion, setSuggestion] = useState<RegenDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const reset = () => {
+    setStatus('idle');
+    setSuggestion(null);
+    setError(null);
+  };
+  const open = (t: RegenTarget) => {
+    reset();
+    setTarget(t);
+  };
+  const close = () => setTarget(null);
+
+  const dialog = target && (
+    <RegenerateQuestionOverlay
+      round={target.round}
+      current={target.current}
+      status={status}
+      suggestion={suggestion}
+      error={error}
+      onClose={close}
+      onDiscardSuggestion={reset}
+      onGenerate={async (options, current) => {
+        setStatus('generating');
+        setError(null);
+        try {
+          setSuggestion(await gameActions.suggestQuestion(current, options));
+          setStatus('suggestion');
+        } catch {
+          setError('Não foi possível gerar agora. Tente de novo.');
+          setStatus('idle');
+        }
+      }}
+      onAccept={(next) => {
+        if (target.id === 'next') void gameActions.saveNext({ ...next, source: 'ai' });
+        else void gameActions.replaceReviewQuestion(target.id, next);
+        close();
+      }}
+    />
+  );
+
+  return { open, dialog };
+}
 
 type AppView = 'preview' | 'tv' | 'full' | 'host';
 
@@ -88,6 +147,7 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
   const tvConnected = useTvConnected();
   const aiEnabled = isLlmEnabled();
   const aiGenerating = useSyncExternalStore(subscribeAiGenerating, getAiGenerating);
+  const regen = useRegenerateDialog();
 
   useEffect(() => {
     if (isTv || state?.phase !== 'playing') return;
@@ -186,7 +246,10 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
       onChangeTheme={(t) => void gameActions.changeReviewTheme(t)}
       onApprove={(id) => void gameActions.approveReviewQuestion(id)}
       onUnapprove={(id) => void gameActions.unapproveReviewQuestion(id)}
-      onRegenerate={(id) => void gameActions.regenerateReviewQuestion(id)}
+      onRegenerate={(id) => {
+        const i = reviewList.findIndex((q) => q.id === id);
+        if (i >= 0) regen.open({ id, round: i + 1, current: reviewList[i] });
+      }}
       onRegeneratePending={() => void gameActions.regeneratePendingReviewQuestions()}
       onApproveAll={() => void gameActions.approveAllReviewQuestions()}
       onBack={() => void gameActions.backToLobby()}
@@ -249,7 +312,10 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
     return (
       <div className="h-screen w-screen overflow-hidden bg-ink">
         <ScreenFrame width={1440} height={900}>
-          {reviewEl}
+          <div className="relative h-full w-full">
+            {reviewEl}
+            {regen.dialog}
+          </div>
         </ScreenFrame>
       </div>
     );
@@ -331,35 +397,42 @@ function GameApp({ view }: { view: Exclude<AppView, 'preview'> }) {
   return (
     <div className="h-screen w-screen overflow-hidden bg-ink">
       <ScreenFrame width={1440} height={900}>
-        <HostPanelScreen
-          round={state.round}
-          totalRounds={state.rounds}
-          players={state.players}
-          activePlayerId={state.activePlayerId}
-          nextPlayerId={nextPlayerId}
-          question={state.question}
-          revealed={state.revealed}
-          latestRevealed={state.latestRevealed}
-          step={state.step}
-          timer={timer}
-          tvConnected={tvConnected}
-          aiEnabled={aiEnabled}
-          aiGenerating={aiGenerating}
-          nextQuestion={state.nextQuestion}
-          roundResult={state.phase === 'round-end' ? state.roundResult : null}
-          onNextRound={() => void gameActions.nextRound()}
-          onRevealWord={(i) => void gameActions.revealWord(i)}
-          onRevealAll={() => void gameActions.revealAll()}
-          onEndGame={() => void gameActions.endGame()}
-          onCorrect={() => void gameActions.markCorrect()}
-          onWrong={() => void gameActions.markWrong()}
-          onTogglePause={() => void gameActions.togglePause()}
-          onOpenTv={openTvWindow}
-          onSwitchToSingleScreen={switchToSingle}
-          onRegenerateNext={gameActions.regenerateNext}
-          onGenerateDraft={gameActions.generateDraft}
-          onSaveNext={(draft) => void gameActions.saveNext(draft)}
-        />
+        <div className="relative h-full w-full">
+          <HostPanelScreen
+            round={state.round}
+            totalRounds={state.rounds}
+            players={state.players}
+            activePlayerId={state.activePlayerId}
+            nextPlayerId={nextPlayerId}
+            question={state.question}
+            revealed={state.revealed}
+            latestRevealed={state.latestRevealed}
+            step={state.step}
+            timer={timer}
+            tvConnected={tvConnected}
+            aiEnabled={aiEnabled}
+            aiGenerating={aiGenerating}
+            nextQuestion={state.nextQuestion}
+            roundResult={state.phase === 'round-end' ? state.roundResult : null}
+            onNextRound={() => void gameActions.nextRound()}
+            onRevealWord={(i) => void gameActions.revealWord(i)}
+            onRevealAll={() => void gameActions.revealAll()}
+            onEndGame={() => void gameActions.endGame()}
+            onCorrect={() => void gameActions.markCorrect()}
+            onWrong={() => void gameActions.markWrong()}
+            onTogglePause={() => void gameActions.togglePause()}
+            onOpenTv={openTvWindow}
+            onSwitchToSingleScreen={switchToSingle}
+            onRegenerateNext={
+              aiEnabled
+                ? () => regen.open({ id: 'next', round: state.round + 1, current: state.nextQuestion })
+                : gameActions.regenerateNext
+            }
+            onGenerateDraft={gameActions.generateDraft}
+            onSaveNext={(draft) => void gameActions.saveNext(draft)}
+          />
+          {regen.dialog}
+        </div>
       </ScreenFrame>
     </div>
   );

@@ -594,3 +594,21 @@ export function applySetNextQuestion(
 ): GameStateRecord {
   return { ...state, nextQuestion: next };
 }
+
+/** Troca uma pergunta da revisão; ela volta como 'pending'. */
+export function applyReplaceReviewQuestion(
+  state: GameStateRecord,
+  id: string,
+  next: { question: string; answer: string },
+): GameStateRecord {
+  const list = state.reviewQuestions ?? [];
+  if (!list.some((q) => q.id === id)) return state;
+  return {
+    ...state,
+    reviewQuestions: list.map((q) =>
+      q.id === id
+        ? { ...q, question: next.question.trim(), answer: next.answer.trim(), status: 'pending' }
+        : q,
+    ),
+  };
+}

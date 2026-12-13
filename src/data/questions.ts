@@ -239,7 +239,7 @@ export const QUESTION_BANK: BankQuestion[] = [
     id: 'q-032',
     category: 'esportes',
     tags: ['f1', 'corrida', 'brasil', 'piloto', 'idolo'],
-    question: 'Qual piloto brasileiro foi tricampeão mundial de Fórmula 1?',
+    question: 'Qual piloto brasileiro tricampeão de Fórmula 1 morreu em Ímola?',
     answer: 'Ayrton Senna',
   },
   {
@@ -283,7 +283,7 @@ export const QUESTION_BANK: BankQuestion[] = [
     id: 'q-038',
     category: 'cultura-pop',
     tags: ['herois', 'marvel', 'martelo', 'vingadores', 'mitologia'],
-    question: 'Qual herói usa o famoso martelo mágico chamado Mjölnir?',
+    question: 'Qual herói da Marvel usa o martelo mágico chamado Mjölnir?',
     answer: 'Thor',
   },
   {
@@ -408,7 +408,7 @@ export const QUESTION_BANK: BankQuestion[] = [
     id: 'q-055',
     category: 'curiosidades',
     tags: ['cores', 'arco-iris', 'ceu', 'numero', 'luz'],
-    question: 'Quantas cores tradicionais formam um arco-íris visto no céu?',
+    question: 'Quantas cores tradicionais formam um arco-íris que aparece no céu?',
     answer: 'Sete',
   },
   {
