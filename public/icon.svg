@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#24105A"/>
+  <g fill="#2F1870">
+    <circle cx="64" cy="64" r="9"/><circle cx="160" cy="64" r="9"/><circle cx="352" cy="64" r="9"/><circle cx="448" cy="64" r="9"/>
+    <circle cx="64" cy="448" r="9"/><circle cx="160" cy="448" r="9"/><circle cx="352" cy="448" r="9"/><circle cx="448" cy="448" r="9"/>
+    <circle cx="64" cy="256" r="9"/><circle cx="448" cy="256" r="9"/>
+  </g>
+  <!-- back card (revealed, white) -->
+  <g transform="rotate(14 330 260)">
+    <rect x="236" y="120" width="200" height="264" rx="36" fill="#0E0526" transform="translate(14 14)"/>
+    <rect x="236" y="120" width="200" height="264" rx="36" fill="#FFFFFF" stroke="#0E0526" stroke-width="14"/>
+    <rect x="290" y="226" width="96" height="22" rx="11" fill="#B9A6E8"/>
+    <rect x="302" y="266" width="72" height="22" rx="11" fill="#B9A6E8"/>
+  </g>
+  <!-- front card (hidden, yellow with ?) -->
+  <g transform="rotate(-8 200 270)">
+    <rect x="88" y="124" width="216" height="284" rx="40" fill="#0E0526" transform="translate(16 16)"/>
+    <rect x="88" y="124" width="216" height="284" rx="40" fill="#FFC93C" stroke="#0E0526" stroke-width="14"/>
+    <path d="M152 228 C152 190 176 170 198 170 C226 170 246 190 246 216 C246 246 214 254 200 280 L198 300" fill="none" stroke="#2A1160" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="198" cy="350" r="22" fill="#2A1160"/>
+  </g>
+</svg>

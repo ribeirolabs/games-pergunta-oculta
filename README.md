@@ -92,3 +92,41 @@ A interface deve priorizar **alta legibilidade à distância** (tipografia grand
   "answer": "Mjölnir"
 }
 ```
+
+## Ícones do Pergunta Oculta
+
+| Arquivo | Uso |
+|---|---|
+| `favicon.svg` | Favicon moderno (versão simplificada, legível em 16px). |
+| `favicon.ico` | Fallback com 16, 32 e 48 px. |
+| `apple-touch-icon.png` | 180×180, sem cantos arredondados (o iOS arredonda sozinho). |
+| `icon-192.png`, `icon-512.png` | Ícones do app (PWA), com cantos arredondados. |
+| `icon-maskable-512.png` | Versão maskable para Android: fundo até a borda, desenho dentro da área segura de 80%. |
+| `icon.svg` | Arte-fonte em vetor, 512×512. |
+
+### `<head>`
+
+```html
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#24105A">
+```
+
+### `manifest.webmanifest`
+
+```json
+{
+  "name": "Pergunta Oculta",
+  "short_name": "Pergunta Oculta",
+  "display": "fullscreen",
+  "background_color": "#24105A",
+  "theme_color": "#24105A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
+```
