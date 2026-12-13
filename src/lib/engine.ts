@@ -125,11 +125,13 @@ export function getNextPlayerId(players: Player[], activePlayerId: string): stri
   return players[(idx + 1) % players.length].id;
 }
 
-function startTurnTimer(turnTime: TurnTime, now: number) {
+/** `paused`: começa parado com o tempo cheio (1ª rodada de uma partida nova). */
+function startTurnTimer(turnTime: TurnTime, now: number, paused = false) {
   if (turnTime === null) {
     return { timerEndsAt: null, timerRemainingMs: null, timerPaused: false };
   }
   const ms = turnTime * 1000;
+  if (paused) return { timerEndsAt: null, timerRemainingMs: ms, timerPaused: true };
   return { timerEndsAt: now + ms, timerRemainingMs: ms, timerPaused: false };
 }
 
@@ -368,7 +370,7 @@ export function applyStartFromReview(
     latestRevealed: null,
     step: 'choose',
     roundResult: null,
-    ...startTurnTimer(state.turnTime, now),
+    ...startTurnTimer(state.turnTime, now, true),
   };
 }
 
@@ -396,7 +398,7 @@ export function applyStartGame(
     latestRevealed: null,
     step: 'choose',
     roundResult: null,
-    ...startTurnTimer(state.turnTime, now),
+    ...startTurnTimer(state.turnTime, now, true),
   };
 }
 
@@ -566,7 +568,7 @@ export function applyPlayAgain(
     latestRevealed: null,
     step: 'choose',
     roundResult: null,
-    ...startTurnTimer(state.turnTime, now),
+    ...startTurnTimer(state.turnTime, now, true),
   };
 }
 
