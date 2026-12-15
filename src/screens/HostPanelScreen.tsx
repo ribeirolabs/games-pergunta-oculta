@@ -128,7 +128,7 @@ function EditQuestionDialog({
             Próxima pergunta
           </h2>
           <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-[14px] border-4 border-ink bg-well text-white">
-            <CloseIcon size={22} strokeWidth={3} />
+            <CloseIcon size={22} />
           </button>
         </div>
 
@@ -440,7 +440,7 @@ export function HostPanelScreen(props: HostPanelScreenProps) {
                 onClick={props.onNextRound}
               >
                 {props.round >= props.totalRounds ? 'Ver pódio' : 'Próxima rodada'}
-                <ArrowRightIcon size={32} strokeWidth={3.5} />
+                <ArrowRightIcon size={32} />
               </Button>
             </>
           ) : (

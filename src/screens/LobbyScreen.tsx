@@ -238,7 +238,7 @@ export function LobbyScreen(props: LobbyScreenProps) {
             >
               <SparkleIcon size={48} />
               Gerar perguntas
-              <ArrowRightIcon size={48} strokeWidth={3.5} />
+              <ArrowRightIcon size={48} />
             </Button>
           ) : (
             <Button

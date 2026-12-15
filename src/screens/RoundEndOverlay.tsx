@@ -67,7 +67,7 @@ export function RoundEndOverlay({ question, result, round, totalRounds, onNext, 
           {onNext && (
             <Button variant="success" size="xl" className="h-28 px-14 text-[52px]" onClick={onNext}>
               {nextLabel}
-              <ArrowRightIcon size={46} strokeWidth={3.5} />
+              <ArrowRightIcon size={46} />
             </Button>
           )}
         </div>

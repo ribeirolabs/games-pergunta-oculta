@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode, type SVGProps } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { isSingleQuestion, MIN_QUESTION_WORDS, splitWords } from '../lib/game';
 import { Button } from '../components/Button';
-import { CheckIcon, CloseIcon, PencilIcon, RefreshIcon, SparkleIcon } from '../components/icons';
+import { CheckIcon, CloseIcon, PencilIcon, RefreshIcon, SlidersIcon, SparkleIcon, SpinnerIcon } from '../components/icons';
 
 /* ---------- Tipos ---------- */
 
@@ -58,22 +58,6 @@ export interface RegenerateQuestionDialogProps {
   /** Chamado ao trocar de aba: descarte a sugestão anterior (volte status para 'idle'). */
   onDiscardSuggestion?: () => void;
 }
-
-/* ---------- Ícones locais ---------- */
-
-const SlidersIcon = ({ size = 26, ...rest }: { size?: number } & SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" aria-hidden="true" {...rest}>
-    <path d="M4 7 H14 M18 7 H20 M4 17 H6 M10 17 H20" />
-    <circle cx="16" cy="7" r="2.5" />
-    <circle cx="8" cy="17" r="2.5" />
-  </svg>
-);
-
-const SpinnerIcon = ({ size = 26 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden="true" className="animate-spin">
-    <path d="M12 3 A9 9 0 1 1 3 12" />
-  </svg>
-);
 
 /* ---------- Peças ---------- */
 
@@ -253,7 +237,7 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
           aria-label="Fechar"
           className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-[14px] border-4 border-ink bg-well text-white"
         >
-          <CloseIcon size={22} strokeWidth={3} />
+          <CloseIcon size={22} />
         </button>
       </div>
 
@@ -285,7 +269,7 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
           <div role="tablist" aria-label="Tipo de geração" className="grid grid-cols-2 gap-3.5">
             {(
               [
-                ['tweak', 'Ajustar esta pergunta', <SlidersIcon key="i" />],
+                ['tweak', 'Ajustar esta pergunta', <SlidersIcon key="i" size={26} />],
                 ['new', 'Pergunta nova', <SparkleIcon key="i" size={26} />],
               ] as const
             ).map(([value, label, icon]) => (
@@ -414,7 +398,7 @@ export function RegenerateQuestionDialog(props: RegenerateQuestionDialogProps) {
         </div>
       ) : status === 'generating' ? (
         <div className="flex h-24 items-center justify-center gap-3 rounded-[20px] border-4 border-ink bg-well text-[20px] font-black text-brand-pink" aria-live="polite">
-          <SpinnerIcon />
+          <SpinnerIcon size={26} className="animate-spin" />
           {aiEnabled ? 'Gerando sugestão…' : 'Sorteando…'}
         </div>
       ) : status === 'suggestion' && suggestion ? (

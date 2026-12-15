@@ -1,8 +1,9 @@
 import type { ReactNode, SVGProps } from 'react';
 
-type IconProps = { size?: number } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
+type IconProps = { size?: number } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'>;
 
-function Stroke({ size = 24, strokeWidth = 3, children, ...rest }: IconProps & { children: ReactNode }) {
+/** Todos os ícones: grade 24, traço 3, pontas redondas (ver ICONS.md). */
+function Stroke({ size = 24, children, ...rest }: IconProps & { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -10,7 +11,7 @@ function Stroke({ size = 24, strokeWidth = 3, children, ...rest }: IconProps & {
       height={size}
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={3}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -22,13 +23,13 @@ function Stroke({ size = 24, strokeWidth = 3, children, ...rest }: IconProps & {
 }
 
 export const CheckIcon = (p: IconProps) => (
-  <Stroke strokeWidth={3.5} {...p}>
-    <path d="M4 12.5 L9.5 18 L20 6" />
+  <Stroke {...p}>
+    <path d="M4.5 12.5 L9.5 17.5 L19.5 6.5" />
   </Stroke>
 );
 
 export const CloseIcon = (p: IconProps) => (
-  <Stroke strokeWidth={3.5} {...p}>
+  <Stroke {...p}>
     <path d="M6 6 L18 18 M18 6 L6 18" />
   </Stroke>
 );
@@ -39,65 +40,66 @@ export const PauseIcon = (p: IconProps) => (
   </Stroke>
 );
 
-export const PlayIcon = ({ size = 24, ...rest }: IconProps) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...rest}>
-    <path d="M7 4.5 L19 12 L7 19.5 Z" fill="currentColor" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" />
-  </svg>
+export const PlayIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M8 4.5 L20 12 L8 19.5 Z" fill="currentColor" />
+  </Stroke>
 );
 
 export const EyeIcon = (p: IconProps) => (
-  <Stroke strokeWidth={2.5} {...p}>
-    <path d="M2 12 C5 6 9 4 12 4 C15 4 19 6 22 12 C19 18 15 20 12 20 C9 20 5 18 2 12 Z" />
-    <circle cx="12" cy="12" r="3.5" />
+  <Stroke {...p}>
+    <path d="M2.5 12 C5.5 7 8.5 5 12 5 C15.5 5 18.5 7 21.5 12 C18.5 17 15.5 19 12 19 C8.5 19 5.5 17 2.5 12 Z" />
+    <circle cx="12" cy="12" r="2" fill="currentColor" />
   </Stroke>
 );
 
 export const EyeOffIcon = (p: IconProps) => (
-  <Stroke strokeWidth={2.5} {...p}>
-    <path d="M3 3 L21 21 M10.6 6.1 C11.1 6 11.5 6 12 6 C16 6 19 9 21 12 C20.4 13 19.6 14 18.6 14.9 M6.2 7.4 C4.8 8.5 3.8 10 3 12 C5 15 8 18 12 18 C13.6 18 15 17.5 16.2 16.8" />
+  <Stroke {...p}>
+    <path d="M1.21,11.23c0.79,-1.28 1.6,-2.39 2.43,-3.34l2.03,2.03c-0.46,0.6 -0.94,1.29 -1.43,2.08c2.58,4.16 4.67,5.5 7.75,5.5c0.41,0 0.8,-0.02 1.18,-0.07l2.36,2.36c-1.15,0.48 -2.33,0.72 -3.54,0.72c-3.92,0 -7.56,-2.49 -10.79,-7.73c-0.29,-0.48 -0.29,-1.07 0,-1.54zM8.46,4.22c1.15,-0.48 2.33,-0.72 3.54,-0.72c3.92,0 7.56,2.49 10.79,7.73c0.29,0.48 0.29,1.07 0,1.54c-0.79,1.28 -1.6,2.39 -2.43,3.34l-2.03,-2.03c0.46,-0.6 0.94,-1.29 1.43,-2.08c-2.58,-4.16 -4.67,-5.5 -7.75,-5.5c-0.41,0 -0.8,0.02 -1.18,0.07zM2.94,2.94c0.59,-0.59 1.54,-0.59 2.12,0l16,16c0.59,0.59 0.59,1.54 0,2.12c-0.59,0.59 -1.54,0.59 -2.12,0l-16,-16c-0.59,-0.59 -0.59,-1.54 0,-2.12z" fill="currentColor" stroke="none" />
   </Stroke>
 );
 
 export const ArrowRightIcon = (p: IconProps) => (
   <Stroke {...p}>
-    <path d="M5 12 H19 M13 6 L19 12 L13 18" />
+    <path d="M4 12 H20 M14 6 L20 12 L14 18" />
   </Stroke>
 );
 
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke {...p}>
-    <path d="M19 12 H5 M11 6 L5 12 L11 18" />
+    <path d="M20 12 H4 M10 6 L4 12 L10 18" />
   </Stroke>
 );
 
 export const PlusIcon = (p: IconProps) => (
-  <Stroke strokeWidth={3.5} {...p}>
-    <path d="M12 5 V19 M5 12 H19" />
+  <Stroke {...p}>
+    <path d="M12 4.5 V19.5 M4.5 12 H19.5" />
   </Stroke>
 );
 
 export const RefreshIcon = (p: IconProps) => (
   <Stroke {...p}>
-    <path d="M20 12 A8 8 0 1 1 17.7 6.3 M20 4 V9 H15" />
+    <path d="M19.5 13 A7.5 7.5 0 1 1 17.3 7.7 M13.3 7.7 H17.3 V3.7" fill="none" />
   </Stroke>
 );
 
 export const PencilIcon = (p: IconProps) => (
-  <Stroke strokeWidth={2.5} {...p}>
-    <path d="M4 20 L4.5 16 L16 4.5 L19.5 8 L8 19.5 Z M13.5 7 L17 10.5" />
+  <Stroke {...p}>
+    <path d="M4 20 L5 15 L15 5 Q16 4 17 5 L19 7 Q20 8 19 9 L9 19 Z" />
+    <path d="M13 7 L17 11" fill="none" />
   </Stroke>
 );
 
 export const ExternalIcon = (p: IconProps) => (
-  <Stroke strokeWidth={2.5} {...p}>
-    <path d="M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10" />
+  <Stroke {...p}>
+    <path d="M13.5 3.5 H20.5 V10.5 M20.5 3.5 L11.5 12.5 M18 14.5 V20 H4 V6 H9.5" fill="none" />
   </Stroke>
 );
 
-export const SparkleIcon = ({ size = 24, ...rest }: IconProps) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...rest}>
-    <path d="M12 3 L13.8 9.2 L20 11 L13.8 12.8 L12 19 L10.2 12.8 L4 11 L10.2 9.2 Z" fill="currentColor" />
-  </svg>
+export const SparkleIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M12 4 Q13 11 20 12 Q13 13 12 20 Q11 13 4 12 Q11 11 12 4 Z" fill="currentColor" />
+  </Stroke>
 );
 
 export const InfinityIcon = ({ size = 60, ...rest }: IconProps) => (
@@ -114,20 +116,22 @@ export const CrownIcon = ({ size = 104, ...rest }: IconProps) => (
 );
 
 export const BookIcon = (p: IconProps) => (
-  <Stroke strokeWidth={2.5} {...p}>
-    <path d="M4 5 C4 4 5 3.5 6 3.5 H20 V18 H6 C5 18 4 18.5 4 19.5 Z M4 19.5 C4 20.5 5 21 6 21 H20 M8 8 H16 M8 11.5 H14" />
+  <Stroke {...p}>
+    <path d="M19.5 3.5 V20.5 H7 A2.5 2.5 0 0 1 4.5 18 V6 A2.5 2.5 0 0 1 7 3.5 Z" />
+    <path d="M4.5 18 A2.5 2.5 0 0 1 7 15.5 H19.5 M9 8.5 H15" fill="none" />
   </Stroke>
 );
 
 export const CheckAllIcon = (p: IconProps) => (
-  <Stroke strokeWidth={3.5} {...p}>
-    <path d="M2 12.5 L6.5 17 L15 7 M9 16 L10 17 L22 5" />
+  <Stroke {...p}>
+    <path d="M2.5 12.5 L6.5 16.5 L14 7.5 M12.8 15.8 L13.5 16.5 L21 7.5" fill="none" />
   </Stroke>
 );
 
 export const FlagIcon = (p: IconProps) => (
   <Stroke {...p}>
-    <path d="M5 21 V4 M5 4 H17 L15 8 L17 12 H5" />
+    <path d="M5.5 4 H18.5 L16 8 L18.5 12 H5.5 Z" />
+    <path d="M5.5 20.5 V4" fill="none" />
   </Stroke>
 );
 
@@ -140,5 +144,19 @@ export const FullscreenIcon = (p: IconProps) => (
 export const FullscreenExitIcon = (p: IconProps) => (
   <Stroke {...p}>
     <path d="M9 4 V9 H4 M15 4 V9 H20 M20 15 H15 V20 M4 15 H9 V20" />
+  </Stroke>
+);
+
+export const SlidersIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M3.5 7 H20.5 M3.5 17 H20.5" />
+    <circle cx="15" cy="7" r="2" fill="currentColor" />
+    <circle cx="9" cy="17" r="2" fill="currentColor" />
+  </Stroke>
+);
+
+export const SpinnerIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M12 3.5 A8.5 8.5 0 1 1 3.5 12" />
   </Stroke>
 );
