@@ -45,12 +45,15 @@ export function StageHeader({
   players,
   activePlayerId,
   action,
+  trailing,
 }: {
   round: number;
   totalRounds: number;
   players: Player[];
   activePlayerId: string;
   action?: ReactNode;
+  /** Depois dos placares (ex.: botão de tela cheia na TV). */
+  trailing?: ReactNode;
 }) {
   return (
     <div className="flex h-[92px] items-center justify-between gap-6">
@@ -63,6 +66,7 @@ export function StageHeader({
         {players.map((p) => (
           <ScoreChip key={p.id} player={p} active={p.id === activePlayerId} />
         ))}
+        {trailing && <div className="ml-3">{trailing}</div>}
       </div>
     </div>
   );

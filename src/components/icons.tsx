@@ -130,3 +130,15 @@ export const FlagIcon = (p: IconProps) => (
     <path d="M5 21 V4 M5 4 H17 L15 8 L17 12 H5" />
   </Stroke>
 );
+
+export const FullscreenIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" />
+  </Stroke>
+);
+
+export const FullscreenExitIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M9 4 V9 H4 M15 4 V9 H20 M20 15 H15 V20 M4 15 H9 V20" />
+  </Stroke>
+);

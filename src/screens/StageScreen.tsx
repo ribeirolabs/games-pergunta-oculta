@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Player, Question, StageMode, TimerValue, TurnStep } from '../types';
 import { roundPoints } from '../lib/game';
 import { Button } from '../components/Button';
+import { FullscreenButton } from '../components/FullscreenButton';
 import { ConfirmEndGameDialog } from '../components/ConfirmEndGameDialog';
 import { CheckIcon, CloseIcon, EyeIcon, FlagIcon, PauseIcon, PlayIcon } from '../components/icons';
 import { PointsLabel, RevealedCount, StageHeader, TurnPanel, WordBoard } from '../components/stage';
@@ -55,6 +56,7 @@ export function StageScreen(props: StageScreenProps) {
             </Button>
           ) : undefined
         }
+        trailing={mode === 'tv' ? <FullscreenButton /> : undefined}
       />
 
       <div className="flex min-h-0 flex-1 gap-10">
