@@ -1,4 +1,5 @@
 import type { ReactNode, SVGProps } from 'react';
+import crownUrl from '../assets/stickers/crown.svg';
 
 type IconProps = { size?: number } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'>;
 
@@ -108,11 +109,8 @@ export const InfinityIcon = ({ size = 60, ...rest }: IconProps) => (
   </svg>
 );
 
-export const CrownIcon = ({ size = 104, ...rest }: IconProps) => (
-  <svg viewBox="0 0 64 44" width={size} height={(size * 44) / 64} aria-hidden="true" {...rest}>
-    <path d="M8 40 L4 10 L20 22 L32 4 L44 22 L60 10 L56 40 Z" fill="var(--color-brand-yellow)" stroke="var(--color-ink)" strokeWidth={4} strokeLinejoin="round" />
-    <circle cx="32" cy="28" r="4" fill="var(--color-brand-pink)" />
-  </svg>
+export const CrownIcon = ({ size = 104 }: { size?: number }) => (
+  <img src={crownUrl} width={size} height={(size * 17) / 24} alt="" aria-hidden="true" draggable={false} />
 );
 
 export const BookIcon = (p: IconProps) => (
